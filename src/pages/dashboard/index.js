@@ -4,3 +4,4 @@ export * from "@/pages/dashboard/contact-requests";
 export * from "@/pages/dashboard/support-chat";
 export * from "@/pages/dashboard/skills";
 export * from "@/pages/dashboard/announcements";
+export * from "@/pages/dashboard/techniques";

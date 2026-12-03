@@ -24,7 +24,7 @@ export const api = createApi({
       return headers;
     },
   }),
-  tagTypes: ['User', 'ContactRequest', 'Skill', 'Announcement', 'SupportConversation', 'SupportMessage', 'Notification'],
+  tagTypes: ['User', 'ContactRequest', 'Skill', 'Announcement', 'SupportConversation', 'SupportMessage', 'Notification', 'Technique'],
   endpoints: (builder) => ({
     login: builder.mutation({
       query: (credentials) => ({
@@ -134,6 +134,22 @@ export const api = createApi({
         method: 'DELETE',
       }),
       invalidatesTags: ['Announcement'],
+    }),
+    getTechniques: builder.query({
+      query: () => '/admin/techniques',
+      providesTags: ['Technique'],
+    }),
+    createTechnique: builder.mutation({
+      query: (body) => ({ url: '/admin/techniques', method: 'POST', body }),
+      invalidatesTags: ['Technique'],
+    }),
+    updateTechnique: builder.mutation({
+      query: ({ id, body }) => ({ url: `/admin/techniques/${id}`, method: 'PUT', body }),
+      invalidatesTags: ['Technique'],
+    }),
+    deleteTechnique: builder.mutation({
+      query: (id) => ({ url: `/admin/techniques/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Technique'],
     }),
     createUser: builder.mutation({
       query: (user) => ({
@@ -345,6 +361,10 @@ export const {
   useCreateAnnouncementMutation,
   useUpdateAnnouncementMutation,
   useDeleteAnnouncementMutation,
+  useGetTechniquesQuery,
+  useCreateTechniqueMutation,
+  useUpdateTechniqueMutation,
+  useDeleteTechniqueMutation,
   useUpdateUserMutation,
   useCreateAdminPortfolioMutation,
   useDeleteAdminPortfolioMutation,
