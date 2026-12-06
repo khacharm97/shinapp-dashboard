@@ -42,6 +42,7 @@ export function AddUserModal({ open, handleOpen, initialData }) {
     website: "",
     regionId: "",
     cityId: "",
+    additionalLocations: [],
     largeScale: false,
     urgentOrders: false,
     onlinePay: false,
@@ -75,6 +76,9 @@ export function AddUserModal({ open, handleOpen, initialData }) {
           website: initialData.userInfo?.website || "",
           regionId: initialData.userInfo?.regionId || "",
           cityId: initialData.userInfo?.cityId || "",
+          additionalLocations: Array.isArray(initialData.userInfo?.additionalLocations)
+            ? initialData.userInfo.additionalLocations.map(l => ({ regionId: l.regionId || "", cityId: l.cityId || "" }))
+            : [],
           largeScale: initialData.userInfo?.largeScale || false,
           urgentOrders: initialData.userInfo?.urgentOrders || false,
           onlinePay: initialData.userInfo?.onlinePay || false,
@@ -101,6 +105,7 @@ export function AddUserModal({ open, handleOpen, initialData }) {
           website: "",
           regionId: "",
           cityId: "",
+          additionalLocations: [],
           largeScale: false,
           urgentOrders: false,
           onlinePay: false,
@@ -134,6 +139,21 @@ export function AddUserModal({ open, handleOpen, initialData }) {
     setFormData(prev => ({ ...prev, [name]: checked }));
   };
 
+  const addExtraLocation = () => {
+    setFormData(prev => ({ ...prev, additionalLocations: [...prev.additionalLocations, { regionId: "", cityId: "" }] }));
+  };
+
+  const updateExtraLocation = (index, patch) => {
+    setFormData(prev => ({
+      ...prev,
+      additionalLocations: prev.additionalLocations.map((loc, i) => (i === index ? { ...loc, ...patch } : loc)),
+    }));
+  };
+
+  const removeExtraLocation = (index) => {
+    setFormData(prev => ({ ...prev, additionalLocations: prev.additionalLocations.filter((_, i) => i !== index) }));
+  };
+
   const handleSubmit = async () => {
     setError(null);
     if (!formData.email && !formData.phone) {
@@ -149,11 +169,19 @@ export function AddUserModal({ open, handleOpen, initialData }) {
       return;
     }
 
+    // Rows left without a region are dropped.
+    const payload = {
+      ...formData,
+      additionalLocations: formData.additionalLocations
+        .filter(l => l.regionId)
+        .map(l => (l.cityId ? { regionId: l.regionId, cityId: l.cityId } : { regionId: l.regionId })),
+    };
+
     try {
       if (isEditMode) {
-        await updateUser(formData).unwrap();
+        await updateUser(payload).unwrap();
       } else {
-        await createUser(formData).unwrap();
+        await createUser(payload).unwrap();
       }
       handleOpen(); // close modal
     } catch (err) {
@@ -247,6 +275,46 @@ export function AddUserModal({ open, handleOpen, initialData }) {
 
             {formData.role === "MASTER" && (
               <>
+                {/* Other places the master works. They count in search too. */}
+                <div className="flex flex-col gap-2">
+                  <Typography variant="small" color="blue-gray" className="font-bold">
+                    Other Locations
+                  </Typography>
+                  {formData.additionalLocations.map((loc, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <select
+                        className="w-full border border-blue-gray-200 rounded-lg px-3 py-2.5 text-sm text-blue-gray-700 focus:border-blue-500 focus:outline-none"
+                        value={loc.regionId}
+                        onChange={(e) => updateExtraLocation(index, { regionId: e.target.value, cityId: "" })}
+                      >
+                        <option value="">Select Region</option>
+                        {armeniaRegions.map(region => (
+                          <option key={region.id} value={region.id}>{region.nameEn}</option>
+                        ))}
+                      </select>
+                      <select
+                        className="w-full border border-blue-gray-200 rounded-lg px-3 py-2.5 text-sm text-blue-gray-700 focus:border-blue-500 focus:outline-none"
+                        value={loc.cityId}
+                        onChange={(e) => updateExtraLocation(index, { cityId: e.target.value })}
+                        disabled={!loc.regionId}
+                      >
+                        <option value="">Select City</option>
+                        {armeniaRegions.find(r => r.id === loc.regionId)?.cities.map(city => (
+                          <option key={city.id} value={city.id}>{city.nameEn}</option>
+                        ))}
+                      </select>
+                      <Button variant="text" color="red" size="sm" onClick={() => removeExtraLocation(index)} className="shrink-0">
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                  <div>
+                    <Button variant="outlined" color="blue" size="sm" onClick={addExtraLocation}>
+                      + Add Location
+                    </Button>
+                  </div>
+                </div>
+
                 <div className="flex flex-col gap-2">
                   <Typography variant="small" color="blue-gray" className="font-bold">
                     Skills

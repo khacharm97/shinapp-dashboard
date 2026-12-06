@@ -26,6 +26,22 @@ import {
 } from "../../services/api";
 
 import { AddUserModal } from "./AddUserModal";
+import { armeniaRegions } from "../../lib/armenia-regions";
+
+// "City, Region" or "Region"; "" if the region is unknown.
+function formatLocation(place) {
+  const region = armeniaRegions.find(r => r.id === place?.regionId);
+  if (!region) return "";
+  const city = place.cityId ? region.cities.find(c => c.id === place.cityId) : null;
+  return city ? `${city.nameEn}, ${region.nameEn}` : region.nameEn;
+}
+
+// Main location first, then a master's additional ones.
+function getAllLocations(userInfo) {
+  if (!userInfo) return [];
+  const extras = Array.isArray(userInfo.additionalLocations) ? userInfo.additionalLocations : [];
+  return [userInfo, ...extras].map(formatLocation).filter(Boolean);
+}
 
 function UserDetailsModal({ open, handleOpen, userId }) {
   const { data: user, isLoading } = useGetUserByIdQuery(userId, { skip: !userId });
@@ -157,6 +173,7 @@ function UserDetailsModal({ open, handleOpen, userId }) {
                   </>
                 )}
 
+                <Typography variant="small"><strong>Locations:</strong> {getAllLocations(user.userInfo).join(' · ') || 'N/A'}</Typography>
                 <Typography variant="small"><strong>About:</strong> {user.userInfo.about}</Typography>
 
                 {unapprovedSkills.length > 0 && (
@@ -286,7 +303,7 @@ export function Users() {
           <table className="w-full min-w-[640px] table-auto">
             <thead>
               <tr>
-                {["name", "email", "roles", "joined", "status", "action"].map((el) => (
+                {["name", "email", "roles", "locations", "joined", "status", "action"].map((el) => (
                   <th
                     key={el}
                     className="border-b border-blue-gray-50 py-3 px-5 text-left"
@@ -335,6 +352,18 @@ export function Users() {
                           {user.roles?.map(role => (
                             <Chip key={role} value={role} size="sm" variant="ghost" color={role === 'MASTER' ? 'green' : 'blue'} />
                           ))}
+                        </div>
+                      </td>
+                      <td className={className}>
+                        <div className="flex flex-col gap-0.5">
+                          {getAllLocations(user.userInfo).map((loc, i) => (
+                            <Typography key={i} className="text-xs font-semibold text-blue-gray-600">
+                              {loc}
+                            </Typography>
+                          ))}
+                          {getAllLocations(user.userInfo).length === 0 && (
+                            <Typography className="text-xs text-blue-gray-300">—</Typography>
+                          )}
                         </div>
                       </td>
                       <td className={className}>
